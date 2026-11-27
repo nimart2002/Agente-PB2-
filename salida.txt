@@ -1,0 +1,21 @@
+﻿[procesar_turno] ┐QuÚ es un esquema?
+
+--- LOG ---
+ ò iter 1: supervisor -> bibliografia
+ ò [bibliografia] RAG_responder({'pregunta': '┐QuÚ es un esquema?'}) -> [ERROR] Fallo ejecutando 'RAG_responder': Expected embeddings to be a list of floats or ints, a list of lists, a numpy array, or a list of numpy arrays, got ...
+ ò bibliografia: notas listas
+ ò iter 2: supervisor -> investigacion_externa
+ ò [investigacion_externa] formatear_cita({'fuente': 'glosario_conceptos.md'}) -> Elaboraci¾n propia (2026). Glosario de conceptos del TFM.
+ ò investigacion_externa: notas listas
+ ò iter 3: supervisor -> sintetizar
+ ò sintetizar: respuesta final lista
+ ò iter 4: supervisor -> FINISH
+
+--- PLAN PROPUESTO ---
+ - [{'type': 'text', 'text': 'Un esquema se define como una estructura mental organizada que permite representar, categoriz
+
+[auto-aprobando]
+
+--- RESULTADO ---
+Respuesta APROBADA y guardada:
+[{'type': 'text', 'text': 'Un esquema se define como una estructura mental organizada que permite representar, categorizar e interpretar informaci¾n nueva basßndose en experiencias previas. Estos modelos act·an como marcos cognitivos que simplifican la complejidad del entorno, facilitando la comprensi¾n y el almacenamiento eficiente de datos. Al proporcionar un marco de referencia, ayudan a procesar informaci¾n compleja y a predecir situaciones futuras de manera estructurada.\n\n- Funcionan como estructuras cognitivas que organizan y filtran el conocimiento mediante experiencias previas.\n- Simplifican la informaci¾n compleja, facilitando su comprensi¾n, categorizaci¾n y almacenamiento en la memoria.', 'extras': {'signature': 'EqkBCqYBAVjVB3sVRboNwbpUslZLOV6T5UYkYayNsEVzQSWlEIJ2owWJFF9VH/uyk9Y6PKbjBceGQtLaGZeiLuysc3KwbANyiSduds93DfvZWJB5zqivy7vg1ECsZIOxqN5R/lebLT1S91eoRCL/FZqRtET9urc6IA26PgJPr5ceaz3l/hvs4WP+R//7C5a8LioIF9Ky8kHmhqJ4Laj826pkOZwvhsUqhmf5fw=='}}]

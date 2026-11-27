@@ -1,6 +1,11 @@
-from google.genai import types
+import json
+from datetime import datetime, timezone
 
-from config import AGENT_MODEL, MAX_ITER, MAX_STEPS
+from google.genai import types
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, StateGraph
+
+from config import AGENT_MODEL, MAX_ITER, MAX_STEPS, NOTAS_VALIDADAS_FILE
 from rag.client import get_client
 from src.llm import invocar
 from src.state import EstadoAgente
@@ -103,7 +108,7 @@ def _ejecutar_especialista(
 
     return f"(especialista detenido por MAX_STEPS={MAX_STEPS})", trazas
 
-    def nodo_bibliografia(estado: EstadoAgente) -> dict:
+def nodo_bibliografia(estado: EstadoAgente) -> dict:
     system = (
         "Eres el especialista en bibliografía del TFM. Para cualquier "
         "pregunta conceptual usa SIEMPRE la tool RAG_responder (nunca "
@@ -135,7 +140,7 @@ def nodo_investigacion_externa(estado: EstadoAgente) -> dict:
         "log": [f"[investigacion_externa] {t}" for t in trazas] + ["investigacion_externa: notas listas"],
     }
 
-    OPCIONES = ("bibliografia", "investigacion_externa", "sintetizar", "FINISH")
+OPCIONES = ("bibliografia", "investigacion_externa", "sintetizar", "FINISH")
 
 
 def _fallback_siguiente(estado: EstadoAgente) -> str:
@@ -200,7 +205,7 @@ def nodo_supervisor(estado: EstadoAgente) -> dict:
 
     return {"siguiente": siguiente, "iteracion": it + 1, "log": [f"iter {it + 1}: supervisor -> {siguiente}"]}
 
-    def nodo_sintetizar(estado: EstadoAgente) -> dict:
+def nodo_sintetizar(estado: EstadoAgente) -> dict:
     system = (
         "Eres el cierre del equipo de investigación. Escribe una respuesta "
         "final en español, en 4-6 líneas, usando SOLO las notas que te "
@@ -244,7 +249,7 @@ def nodo_aplicar(estado: EstadoAgente) -> dict:
         "log": ["aplicar: aprobado y guardado"],
     }
 
-    def router_supervisor(estado: EstadoAgente) -> str:
+def router_supervisor(estado: EstadoAgente) -> str:
     siguiente = estado.get("siguiente") or "bibliografia"
     if siguiente == "FINISH":
         return "aplicar"

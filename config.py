@@ -84,7 +84,7 @@ SEMANTIC_SCHOLAR_TIMEOUT = 5  # segundos
 SEMANTIC_SCHOLAR_FALLBACK = DATA_DIR / "semantic_scholar_fallback.json"
 
 # --- Tool: multimodal ---
-IMAGEN_DEMO = ASSETS_DIR / "imagen_demo.jpg"
+IMAGEN_DEMO = ASSETS_DIR / "imagen_demo.png"
 
 # --- Logging del agente (separado del log del RAG) ---
 AGENT_LOG_FILE = OUTPUT_DIR / "agent_logs.jsonl"

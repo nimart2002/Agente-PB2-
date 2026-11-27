@@ -1,140 +1,77 @@
-"""Interfaz Streamlit — chat + historial, streaming (simulado), sidebar.
+"""Interfaz Streamlit del agente — chat + HITL (Aprobar/Rechazar) + debug.
+
+No contiene lógica del grafo: solo llama a src/agent.py, igual que main.py.
 """
 
-import time
-from collections.abc import Iterator
+import uuid
 
 import streamlit as st
 
-from config import GENERATION_MODEL, TOP_K
-from src.generate import responder
-from src.index import obtener_coleccion
-from src.logging_utils import log_query
+from src.agent import aprobar_plan, procesar_turno
+
+st.set_page_config(page_title="Agente TFM — LangGraph", page_icon="🧩", layout="centered")
 
 
-def stream_palabras(texto: str, delay: float = 0.02) -> Iterator[str]:
-    """Genera el texto palabra a palabra (efecto 'máquina de escribir').
-
-    No cambia el contenido: la respuesta ya viene completa de responder().
-    Esto solo controla el ritmo de aparición en pantalla.
-    """
-    for palabra in texto.split():
-        yield palabra + " "
-        time.sleep(delay)
+def nueva_conversacion() -> None:
+    st.session_state.thread_id = str(uuid.uuid4())
+    st.session_state.mensajes = []
+    st.session_state.pendiente = None
 
 
-def mensaje_bienvenida(nombre: str) -> dict:
-    """Primer mensaje del asistente al abrir (o al limpiar) el chat."""
-    return {
-        "role": "assistant",
-        "content": (
-            f"Hola — soy **{nombre}**. Pregúntame sobre la bibliografía del "
-            "TFM (categorización basada en esquemas, memorias auto-asociativas, "
-            "modelos generativos)."
-        ),
-        "fuentes": [],
-        "contexto": "",
-        "error": False,
-    }
-
-
-def render_mensaje(message: dict) -> None:
-    """Pinta un mensaje del historial (usuario o asistente), con fuentes/contexto."""
-    with st.chat_message(message["role"]):
-        if message.get("error"):
-            st.error(message["content"])
-        else:
-            st.markdown(message["content"])
-
-        if message.get("fuentes"):
-            st.markdown("**Fuentes**")
-            for fuente in message["fuentes"]:
-                st.write(f"- `{fuente}`")
-
-        if message.get("contexto"):
-            with st.expander("Contexto recuperado (debug)"):
-                st.text(message["contexto"])
-
-
-@st.cache_resource
-def cargar_coleccion():
-    """Abre la colección de Chroma una sola vez por sesión, no en cada rerun."""
-    return obtener_coleccion()
-
-
-st.set_page_config(
-    page_title="TFM Categorización y Esquemas — RAG",
-    page_icon="🧠",
-    layout="centered",
-)
+if "thread_id" not in st.session_state:
+    nueva_conversacion()
 
 with st.sidebar:
-    st.header("Configuración")
-    nombre_bot = st.text_input("Nombre del bot", value="Asistente TFM")
-    top_k = st.slider("Top-K (chunks)", min_value=1, max_value=10, value=TOP_K)
-    st.caption("Índice: `output/chroma_db/` (ejecuta `python main.py --index`).")
-    if st.button("Limpiar chat", use_container_width=True):
-        st.session_state.messages = [mensaje_bienvenida(nombre_bot)]
+    st.header("Agente del TFM")
+    st.caption(f"thread_id: `{st.session_state.thread_id}`")
+    estado_hitl = "esperando tu aprobación" if st.session_state.pendiente else "listo para un pedido nuevo"
+    st.caption(f"Estado: {estado_hitl}")
+    if st.button("Nueva conversación", use_container_width=True):
+        nueva_conversacion()
         st.rerun()
 
-st.title(nombre_bot)
-st.caption("RAG sobre la bibliografía del TFM · Demo Web")
+st.title("Agente de investigación — TFM")
+st.caption("Multiagente con LangGraph: bibliografía (RAG) + investigación externa + HITL")
 
-try:
-    coleccion = cargar_coleccion()
-except Exception:
-    st.error("No hay índice construido. Ejecuta primero: `python main.py --index`")
-    st.stop()
+for mensaje in st.session_state.mensajes:
+    with st.chat_message(mensaje["role"]):
+        st.markdown(mensaje["content"])
+        if mensaje.get("log"):
+            with st.expander("Debug (log del grafo)"):
+                for linea in mensaje["log"]:
+                    st.text(linea)
 
-if "messages" not in st.session_state:
-    st.session_state.messages = [mensaje_bienvenida(nombre_bot)]
-
-for message in st.session_state.messages:
-    render_mensaje(message)
-
-if prompt := st.chat_input("Tu pregunta sobre la bibliografía..."):
-    st.session_state.messages.append(
-        {"role": "user", "content": prompt, "fuentes": [], "contexto": "", "error": False}
-    )
-    with st.chat_message("user"):
-        st.markdown(prompt)
-
+if st.session_state.pendiente:
+    pendiente = st.session_state.pendiente
     with st.chat_message("assistant"):
-        with st.status("Consultando el corpus...", expanded=False) as status:
-            inicio = time.perf_counter()
-            resultado = responder(prompt, coleccion=coleccion, top_k=top_k)
-            tiempo_s = time.perf_counter() - inicio
-            status.update(label="Listo", state="complete")
+        st.markdown("**Respuesta propuesta — pendiente de tu aprobación:**")
+        st.markdown(pendiente["respuesta"])
+        st.markdown("**Plan:**")
+        for punto in pendiente["plan"]:
+            st.write(f"- {punto}")
+        with st.expander("Debug (log del grafo)"):
+            for linea in pendiente["log"]:
+                st.text(linea)
 
-        log_query(prompt, top_k, len(resultado["chunks"]), tiempo_s, GENERATION_MODEL,
-                  abstuvo=resultado["error"] is not None)
+        col_aprobar, col_rechazar = st.columns(2)
+        aprobar = col_aprobar.button("✅ Aprobar", use_container_width=True)
+        rechazar = col_rechazar.button("❌ Rechazar", use_container_width=True)
 
-        if resultado["error"]:
-            st.error(resultado["error"])
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": resultado["error"],
-                "fuentes": resultado["fuentes"],
-                "contexto": resultado["contexto"],
-                "error": True,
-            })
-        else:
-            escrito = st.write_stream(stream_palabras(resultado["respuesta"]))
-            contenido = escrito if isinstance(escrito, str) else resultado["respuesta"]
-
-            if resultado["fuentes"]:
-                st.markdown("**Fuentes**")
-                for fuente in resultado["fuentes"]:
-                    st.write(f"- `{fuente}`")
-
-            if resultado["contexto"]:
-                with st.expander("Contexto recuperado (debug)"):
-                    st.text(resultado["contexto"])
-
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": contenido,
-                "fuentes": resultado["fuentes"],
-                "contexto": resultado["contexto"],
-                "error": False,
-            })
+        if aprobar or rechazar:
+            final = aprobar_plan(st.session_state.thread_id, aprobar)
+            st.session_state.mensajes.append(
+                {"role": "assistant", "content": final["resultado"], "log": final["log"]}
+            )
+            st.session_state.pendiente = None
+            st.rerun()
+else:
+    if prompt := st.chat_input("Escribe tu pedido de investigación..."):
+        st.session_state.mensajes.append({"role": "user", "content": prompt, "log": []})
+        with st.spinner("El equipo de especialistas está trabajando..."):
+            estado = procesar_turno(prompt, st.session_state.thread_id)
+        st.session_state.pendiente = {
+            "respuesta": estado["respuesta"],
+            "plan": estado["plan"],
+            "log": estado["log"],
+        }
+        st.rerun()

@@ -29,10 +29,23 @@ def get_llm() -> ChatGoogleGenerativeAI:
 def invocar(system: str, human: str) -> str:
     """Llama al LLM con un system prompt + un mensaje humano y devuelve texto.
 
-    Centraliza el patrón que se repite en supervisor/especialistas/
-    sintetizador: montar [SystemMessage, HumanMessage] y leer `.content`
-    como string (algunos modelos devuelven algo que no es str puro).
+    Algunos modelos (Gemini con "thinking") devuelven `.content` como una
+    lista de bloques [{"type": "text", "text": "...", ...}] en vez de un
+    string plano. Aquí extraemos solo el texto real de cada bloque.
     """
     mensajes = [SystemMessage(content=system), HumanMessage(content=human)]
     contenido = get_llm().invoke(mensajes).content
-    return contenido if isinstance(contenido, str) else str(contenido)
+
+    if isinstance(contenido, str):
+        return contenido
+
+    if isinstance(contenido, list):
+        partes = []
+        for bloque in contenido:
+            if isinstance(bloque, str):
+                partes.append(bloque)
+            elif isinstance(bloque, dict) and "text" in bloque:
+                partes.append(bloque["text"])
+        return "".join(partes)
+
+    return str(contenido)
