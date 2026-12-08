@@ -150,10 +150,6 @@ Solo se ejecutan tools dentro de `TOOLS_PERMITIDAS` (`config.py`) — ver
   inventar** contenido cuando una tool falla (ver fallo documentado en
   el informe).
 
-## Capturas
-
-*(añadir aquí: `--index`, `--demo` con varias tools en el log, chat de
-Streamlit, HITL aprobando y rechazando)*
 
 ## Equipo
 
@@ -163,5 +159,4 @@ Streamlit, HITL aprobando y rechazando)*
 
 Se ha usado un asistente de IA como apoyo didáctico durante el
 desarrollo (explicación de conceptos de LangGraph, depuración de
-errores). El diseño, las decisiones y el código final son revisados y
-ensamblados por el autor.
+errores). El diseño, las decisiones y el código final han sido realizados por el autor.
