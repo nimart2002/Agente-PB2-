@@ -159,4 +159,4 @@ Solo se ejecutan tools dentro de `TOOLS_PERMITIDAS` (`config.py`) — ver
 
 Se ha usado un asistente de IA como apoyo didáctico durante el
 desarrollo (explicación de conceptos de LangGraph, depuración de
-errores). El diseño, las decisiones y el código final han sido realizados por el autor.
+errores y ayuda en la redacción del README). El diseño, las decisiones y el código final han sido realizados por el autor.
