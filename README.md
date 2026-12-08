@@ -81,7 +81,7 @@ Escribe `salir` para terminar.
 python -m streamlit run app.py
 ```
 
-Chat con historial, botones **✅ Aprobar** / **❌ Rechazar** cuando hay
+Chat con historial, botones **Aprobar** / **Rechazar** cuando hay
 una respuesta pendiente de HITL, un expander de **debug** con el log
 del grafo por mensaje, y un botón **Nueva conversación** que genera un
 `thread_id` nuevo (aislado del anterior).
